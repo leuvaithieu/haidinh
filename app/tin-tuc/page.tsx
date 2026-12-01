@@ -82,17 +82,21 @@ async function getArticles(page: number): Promise<ArticleResponse> {
 function getImageUrl(image: string | null): string {
   if (!image) return "/images/news-placeholder.png";
 
-  // Giữ nguyên URL ảnh từ dịch vụ bên ngoài.
+  // Giữ nguyên URL ảnh bên ngoài.
   if (/^https?:\/\//i.test(image)) {
     try {
       const url = new URL(image);
 
-      // Chuyển URL localhost hoặc IP nội bộ thành đường dẫn công khai.
+      // Nếu ảnh lưu bằng localhost thì chuyển sang Backend URL công khai.
       if (
         url.hostname === "localhost" ||
         url.hostname === "127.0.0.1"
       ) {
-        return `${url.pathname}${url.search}${url.hash}`;
+        const publicApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+
+        return publicApiUrl
+          ? `${publicApiUrl}${url.pathname}${url.search}${url.hash}`
+          : "/images/news-placeholder.png";
       }
 
       return image;
@@ -101,19 +105,14 @@ function getImageUrl(image: string | null): string {
     }
   }
 
-  const imagePath = image.startsWith("/")
-    ? image
-    : `/${image}`;
+  const imagePath = image.startsWith("/") ? image : `/${image}`;
 
-  // Production sử dụng đường dẫn công khai qua Nginx.
-  if (process.env.NODE_ENV === "production") {
-    return imagePath;
-  }
+  // Sử dụng Backend URL công khai cho cả Local và Production.
+  const publicApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 
-  // Local gọi trực tiếp Backend để tải ảnh.
-  const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, "");
-
-  return apiUrl ? `${apiUrl}${imagePath}` : imagePath;
+  return publicApiUrl
+    ? `${publicApiUrl}${imagePath}`
+    : imagePath;
 }
 
 export default async function NewsPage({ searchParams }: PageProps) {

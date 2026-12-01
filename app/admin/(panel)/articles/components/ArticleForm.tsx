@@ -6,6 +6,8 @@ import { apiFetch } from '@/lib/api';
 
 import type { Article, ArticleStatus } from './article-types';
 
+import RichTextEditor from './RichTextEditor';
+
 type ArticleFormProps = {
     article?: Article | null;
     onSuccess: (message: string) => void;
@@ -29,6 +31,42 @@ function createSlug(value: string) {
         .trim()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
+}
+
+// Chuẩn hóa URL ảnh bìa để hiển thị đúng trên local và production.
+function getArticleImageUrl(image: string): string {
+    if (!image) return '';
+
+    if (/^https?:\/\//i.test(image)) {
+        try {
+            const url = new URL(image);
+
+            if (
+                url.hostname === 'localhost' ||
+                url.hostname === '127.0.0.1'
+            ) {
+                return `${url.pathname}${url.search}${url.hash}`;
+            }
+
+            return image;
+        } catch {
+            return image;
+        }
+    }
+
+    const imagePath = image.startsWith('/')
+        ? image
+        : `/${image}`;
+
+    if (process.env.NODE_ENV === 'production') {
+        return imagePath;
+    }
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '');
+
+    return apiUrl
+        ? `${apiUrl}${imagePath}`
+        : imagePath;
 }
 
 export default function ArticleForm({
@@ -144,6 +182,29 @@ export default function ArticleForm({
             setIsUploadingImage(false);
             event.target.value = '';
         }
+    }
+
+    // Tải ảnh chèn trong nội dung bài viết lên máy chủ và trả về URL ảnh.
+    async function handleContentImageUpload(file: File): Promise<string> {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await apiFetch('/upload/article-image', {
+            method: 'POST',
+            body: formData,
+        });
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok || !data?.url) {
+            const message = Array.isArray(data?.message)
+                ? data.message.join(', ')
+                : data?.message;
+
+            throw new Error(message || 'Tải ảnh lên thất bại');
+        }
+
+        return getArticleImageUrl(data.url);
     }
 
 
@@ -315,21 +376,24 @@ export default function ArticleForm({
 
             <div>
                 <label className={labelClass}>Nội dung bài viết *</label>
-                <textarea
-                    value={content}
-                    onChange={(event) => setContent(event.target.value)}
-                    rows={12}
-                    className={inputClass}
-                    placeholder="Nhập nội dung bài viết..."
-                />
+
+                <div className="mt-2">
+                    <RichTextEditor
+                        value={content}
+                        onChange={setContent}
+                        onUploadImage={handleContentImageUpload}
+                    />
+                </div>
+
                 {errors.content && (
                     <p className="mt-1 text-xs text-red-600">
                         {errors.content}
                     </p>
                 )}
-                <p className="mt-1 text-xs text-slate-500">
-                    Hiện tại nội dung được nhập dưới dạng văn bản thuần.
-                    Mình sẽ nâng cấp trình soạn thảo sau.
+
+                <p className="mt-2 text-xs text-slate-500">
+                    Có thể định dạng tiêu đề, in đậm, căn lề, tạo danh sách,
+                    chèn liên kết và tải ảnh trực tiếp vào nội dung bài viết.
                 </p>
             </div>
 
@@ -363,11 +427,9 @@ export default function ArticleForm({
 
                         <div className="overflow-hidden rounded-lg border border-slate-200">
                             <img
-                                src={
-                                    coverImage.startsWith('http')
-                                        ? coverImage
-                                        : `${process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '')}${coverImage.startsWith('/') ? coverImage : `/${coverImage}`}`
-                                }
+                                src={getArticleImageUrl(coverImage)}
+                                alt="Ảnh bìa bài viết"
+                                className="h-auto w-full object-cover"
                             />
                         </div>
 

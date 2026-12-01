@@ -4,18 +4,41 @@ import { useEffect, useState } from "react";
 import Container from "@/app/components/layout/Containers";
 import TripCard from "./TripCard";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
+// Chuẩn hóa URL ảnh để hiển thị đúng ở môi trường local và production.
 function getImageUrl(value) {
   if (!value) return "";
 
+  // Xử lý URL tuyệt đối.
   if (/^https?:\/\//i.test(value)) {
-    return value;
+    try {
+      const url = new URL(value);
+
+      // Chuyển URL localhost cũ thành URL API hiện tại.
+      if (
+        url.hostname === "localhost" ||
+        url.hostname === "127.0.0.1"
+      ) {
+        return API_URL
+          ? `${API_URL}${url.pathname}${url.search}${url.hash}`
+          : `${url.pathname}${url.search}${url.hash}`;
+      }
+
+      return value;
+    } catch {
+      return value;
+    }
   }
 
-  if (!API_URL) return "";
+  // Chuẩn hóa đường dẫn ảnh tương đối.
+  const imagePath = value.startsWith("/")
+    ? value
+    : `/${value}`;
 
-  return `${API_URL.replace(/\/+$/, "")}/${value.replace(/^\/+/, "")}`;
+  return API_URL
+    ? `${API_URL}${imagePath}`
+    : imagePath;
 }
 
 export default function Trips() {

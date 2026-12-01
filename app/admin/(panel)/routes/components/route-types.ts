@@ -12,12 +12,28 @@ export type RoutePoint = {
     servicePoints: ServicePoint[];
 };
 
+export type RouteWebsiteContent = {
+    id: string;
+    routeId: string;
+    title: string;
+    slug: string;
+    shortDescription: string | null;
+    description: string | null;
+    imageUrl: string | null;
+    bannerUrl: string | null;
+    isPublished: boolean;
+    displayOrder: number;
+    seoTitle: string | null;
+    seoDescription: string | null;
+};
+
 export type Route = {
     id: string;
     name: string;
     createdAt: string;
     updatedAt: string;
     routePoints: RoutePoint[];
+    websiteContent: RouteWebsiteContent | null;
 };
 
 export type ToastState = {

@@ -49,7 +49,7 @@ async function getArticles(page: number): Promise<ArticleResponse> {
   };
 
   if (!apiUrl) {
-    console.error("Chưa cấu hình NEXT_PUBLIC_API_URL");
+    console.error("Chưa cấu hình INTERNAL_API_URL");
     return emptyResult;
   }
 
@@ -78,16 +78,42 @@ async function getArticles(page: number): Promise<ArticleResponse> {
   }
 }
 
+// Chuẩn hóa URL ảnh để hiển thị đúng trên local và production.
 function getImageUrl(image: string | null): string {
   if (!image) return "/images/news-placeholder.png";
 
-  if (/^https?:\/\//i.test(image)) return image;
+  // Giữ nguyên URL ảnh từ dịch vụ bên ngoài.
+  if (/^https?:\/\//i.test(image)) {
+    try {
+      const url = new URL(image);
 
+      // Chuyển URL localhost hoặc IP nội bộ thành đường dẫn công khai.
+      if (
+        url.hostname === "localhost" ||
+        url.hostname === "127.0.0.1"
+      ) {
+        return `${url.pathname}${url.search}${url.hash}`;
+      }
+
+      return image;
+    } catch {
+      return image;
+    }
+  }
+
+  const imagePath = image.startsWith("/")
+    ? image
+    : `/${image}`;
+
+  // Production sử dụng đường dẫn công khai qua Nginx.
+  if (process.env.NODE_ENV === "production") {
+    return imagePath;
+  }
+
+  // Local gọi trực tiếp Backend để tải ảnh.
   const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, "");
 
-  return apiUrl
-    ? `${apiUrl}${image.startsWith("/") ? image : `/${image}`}`
-    : "/images/news-placeholder.png";
+  return apiUrl ? `${apiUrl}${imagePath}` : imagePath;
 }
 
 export default async function NewsPage({ searchParams }: PageProps) {

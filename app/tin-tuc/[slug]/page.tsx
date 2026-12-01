@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import sanitizeHtml from "sanitize-html";
+
 type Article = {
   id: string;
   title: string;
@@ -84,16 +86,92 @@ export async function generateMetadata({
   };
 }
 
+// Chuẩn hóa URL ảnh để trình duyệt truy cập được trên cả local và production.
 function getImageUrl(image: string | null): string {
   if (!image) return "/images/news-placeholder.png";
 
-  if (/^https?:\/\//i.test(image)) return image;
+  // Giữ nguyên URL ảnh từ dịch vụ bên ngoài.
+  if (/^https?:\/\//i.test(image)) {
+    try {
+      const url = new URL(image);
 
+      // Chuyển URL localhost hoặc IP nội bộ thành đường dẫn công khai.
+      if (
+        url.hostname === "localhost" ||
+        url.hostname === "127.0.0.1"
+      ) {
+        return `${url.pathname}${url.search}${url.hash}`;
+      }
+
+      return image;
+    } catch {
+      return image;
+    }
+  }
+
+  const imagePath = image.startsWith("/")
+    ? image
+    : `/${image}`;
+
+  // Production dùng domain hiện tại, Nginx sẽ chuyển /uploads đến Backend.
+  if (process.env.NODE_ENV === "production") {
+    return imagePath;
+  }
+
+  // Local gọi trực tiếp Backend để tải ảnh.
   const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, "");
 
   return apiUrl
-    ? `${apiUrl}${image.startsWith("/") ? image : `/${image}`}`
-    : "/images/news-placeholder.png";
+    ? `${apiUrl}${imagePath}`
+    : imagePath;
+}
+
+// Lọc HTML từ trình soạn thảo trước khi hiển thị để hạn chế mã độc XSS.
+function sanitizeArticleContent(content: string): string {
+  const isHtml = /<\/?[a-z][\s\S]*>/i.test(content);
+
+  // Giữ khả năng hiển thị các bài viết cũ được lưu dưới dạng văn bản thuần.
+  const htmlContent = isHtml
+    ? content
+    : content
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>");
+
+  return sanitizeHtml(htmlContent, {
+    allowedTags: [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "p",
+      "br",
+      "strong",
+      "b",
+      "em",
+      "i",
+      "u",
+      "s",
+      "ul",
+      "ol",
+      "li",
+      "blockquote",
+      "a",
+      "img",
+      "hr",
+    ],
+    allowedAttributes: {
+      a: ["href", "target", "rel", "class"],
+      img: ["src", "alt", "title", "width", "height"],
+    },
+    allowedSchemes: ["http", "https", "mailto"],
+    transformTags: {
+      a: sanitizeHtml.simpleTransform("a", {
+        rel: "noopener noreferrer",
+      }),
+    },
+  });
 }
 
 export default async function ArticleDetailPage({
@@ -163,9 +241,18 @@ export default async function ArticleDetailPage({
           />
       </div>
 
-        <div className="mt-10 whitespace-pre-wrap break-words text-base leading-8 text-gray-800">
-          {article.content}
-        </div>
+        <div
+          className="article-content mt-10 break-words text-base leading-8 text-gray-800"
+          dangerouslySetInnerHTML={{
+            __html: sanitizeArticleContent(
+              article.content,
+            ).replace(
+              /(<img\b[^>]*\bsrc=["'])(\/uploads\/[^"']+)(["'])/gi,
+              (_, before, src, after) =>
+                `${before}${getImageUrl(src)}${after}`,
+            ),
+          }}
+        />
 
         {article.tags.length > 0 && (
           <div className="mt-10 flex flex-wrap gap-2 border-t border-gray-200 pt-6">

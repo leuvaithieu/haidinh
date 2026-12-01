@@ -17,6 +17,8 @@ import type {
     TripDirection,
 } from '../types/booking-types';
 
+import { LichTa } from '@lichta/core';
+
 type BookingSearchFormProps = {
     onSearch: (params: PublicTripSearchParams) => void;
 };
@@ -59,6 +61,20 @@ export default function BookingSearchForm({
     const [date, setDate] = useState(
         () => getLocalDateString(new Date()),
     );
+
+    // Chuyển ngày khởi hành dương lịch sang ngày âm lịch Việt Nam.
+    const lunarDate = useMemo(() => {
+        if (!date) return '';
+
+        try {
+            const [year, month, day] = date.split('-').map(Number);
+            const lunar = LichTa.toLunar(day, month, year, 7);
+
+            return `Âm lịch: ${lunar.day}/${lunar.month}${lunar.isLeap ? ' (nhuận)' : ''}/${lunar.year}`;
+        } catch {
+            return '';
+        }
+    }, [date]);
 
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
@@ -229,58 +245,55 @@ export default function BookingSearchForm({
     }
 
     return (
-        <section className="rounded-2xl bg-white p-4 shadow-xl shadow-black/5 sm:p-6 lg:p-8">
-            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-red-600">
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
-                        Đặt vé trực tuyến
-                    </span>
+        <section className="mx-auto w-full min-w-0 max-w-4xl overflow-hidden rounded-3xl border border-gray-100 bg-white p-4 shadow-xl shadow-gray-900/5 sm:p-6 lg:p-8">
+            {/* Tiêu đề */}
+            <div className="mb-5">
+                <span className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-red-600">
+                    <span className="h-2 w-2 rounded-full bg-red-600" />
+                    Đặt vé trực tuyến
+                </span>
 
-                    <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-                        Tìm chuyến xe
-                    </h2>
+                <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+                    Tìm chuyến xe
+                </h2>
 
-                    <p className="mt-2 text-sm text-gray-500">
-                        Lựa chọn hành trình phù hợp với bạn.
-                    </p>
-                </div>
-
-                <div className="flex rounded-xl bg-gray-100 p-1">
-                    <button
-                        type="button"
-                        onClick={() =>
-                            handleDirectionChange('OUTBOUND')
-                        }
-                        className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                            direction === 'OUTBOUND'
-                                ? 'bg-red-600 text-white shadow'
-                                : 'text-gray-600 hover:text-gray-900'
-                        }`}
-                    >
-                        Chiều đi
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() =>
-                            handleDirectionChange('RETURN')
-                        }
-                        className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                            direction === 'RETURN'
-                                ? 'bg-red-600 text-white shadow'
-                                : 'text-gray-600 hover:text-gray-900'
-                        }`}
-                    >
-                        Chiều về
-                    </button>
-                </div>
+                <p className="mt-1.5 text-sm leading-6 text-gray-500">
+                    Lựa chọn hành trình phù hợp với bạn.
+                </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="sm:col-span-2">
-                        <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
+            {/* Chọn chiều đi / chiều về */}
+            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-2xl bg-gray-100 p-1.5">
+                <button
+                    type="button"
+                    onClick={() => handleDirectionChange('OUTBOUND')}
+                    className={`min-h-12 rounded-xl px-3 py-3 text-sm font-bold transition-all ${
+                        direction === 'OUTBOUND'
+                            ? 'bg-red-600 text-white shadow-md shadow-red-600/20'
+                            : 'text-gray-600 hover:bg-white'
+                    }`}
+                >
+                    Chiều đi
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => handleDirectionChange('RETURN')}
+                    className={`min-h-12 rounded-xl px-3 py-3 text-sm font-bold transition-all ${
+                        direction === 'RETURN'
+                            ? 'bg-red-600 text-white shadow-md shadow-red-600/20'
+                            : 'text-gray-600 hover:bg-white'
+                    }`}
+                >
+                    Chiều về
+                </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="min-w-0 space-y-5">
+                <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2">
+                    {/* Tuyến đường */}
+                    <div className="min-w-0 sm:col-span-2">
+                        <label className="mb-2.5 flex items-center gap-2 text-sm font-bold text-gray-800">
                             <Route className="h-4 w-4 text-red-600" />
                             Tuyến đường
                         </label>
@@ -291,7 +304,7 @@ export default function BookingSearchForm({
                                 handleRouteChange(event.target.value)
                             }
                             disabled={isLoading || routes.length === 0}
-                            className="min-h-12 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="box-border block h-14 min-w-0 w-full max-w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             <option value="">
                                 {isLoading
@@ -310,8 +323,9 @@ export default function BookingSearchForm({
                         </select>
                     </div>
 
-                    <div>
-                        <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
+                    {/* Điểm đón */}
+                    <div className="min-w-0">
+                        <label className="mb-2.5 flex items-center gap-2 text-sm font-bold text-gray-800">
                             <MapPin className="h-4 w-4 text-red-600" />
                             Điểm đón
                         </label>
@@ -325,7 +339,7 @@ export default function BookingSearchForm({
                                 !selectedRoute ||
                                 orderedRoutePoints.length < 2
                             }
-                            className="min-h-12 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="box-border block h-14 min-w-0 w-full max-w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             <option value="">Chọn điểm đón</option>
 
@@ -337,8 +351,9 @@ export default function BookingSearchForm({
                         </select>
                     </div>
 
-                    <div>
-                        <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
+                    {/* Điểm trả */}
+                    <div className="min-w-0">
+                        <label className="mb-2.5 flex items-center gap-2 text-sm font-bold text-gray-800">
                             <MapPin className="h-4 w-4 text-red-600" />
                             Điểm trả
                         </label>
@@ -352,7 +367,7 @@ export default function BookingSearchForm({
                                 !pickupPoint ||
                                 dropoffOptions.length === 0
                             }
-                            className="min-h-12 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="box-border block h-14 min-w-0 w-full max-w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             <option value="">Chọn điểm trả</option>
 
@@ -364,28 +379,40 @@ export default function BookingSearchForm({
                         </select>
                     </div>
 
-                    <div className="sm:col-span-2">
-                        <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
-                            <CalendarDays className="h-4 w-4 text-red-600" />
-                            Ngày khởi hành
-                        </label>
+                    {/* Ngày khởi hành */}
+                    <div className="min-w-0 sm:col-span-2">
+                        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <label className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                                <CalendarDays className="h-4 w-4 text-red-600" />
+                                Ngày khởi hành
+                            </label>
 
-                        <input
-                            type="date"
-                            value={date}
-                            min={getLocalDateString(new Date())}
-                            onChange={(event) => {
-                                setDate(event.target.value);
-                                setError('');
-                            }}
-                            className="min-h-12 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/10"
-                        />
+                            {lunarDate && (
+                                <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
+                                    {lunarDate}
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="min-w-0 w-full overflow-hidden rounded-2xl">
+                            <input
+                                type="date"
+                                value={date}
+                                min={getLocalDateString(new Date())}
+                                onChange={(event) => {
+                                    setDate(event.target.value);
+                                    setError('');
+                                }}
+                                className="box-border block h-14 min-w-0 w-full max-w-full appearance-none rounded-2xl border border-gray-200 bg-gray-50 px-4 text-left text-sm font-semibold text-gray-800 outline-none transition focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10"
+                            />
+                        </div>
                     </div>
                 </div>
 
+                {/* Thông báo lỗi */}
                 {error && (
-                    <div className="flex flex-col gap-3 rounded-lg bg-red-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm font-medium text-red-600">
+                    <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3">
+                        <p className="text-sm font-medium leading-6 text-red-600">
                             {error}
                         </p>
 
@@ -393,7 +420,7 @@ export default function BookingSearchForm({
                             <button
                                 type="button"
                                 onClick={() => void loadRoutes()}
-                                className="shrink-0 text-sm font-bold text-red-700 underline underline-offset-2 hover:text-red-800"
+                                className="mt-2 text-sm font-bold text-red-700 underline underline-offset-2"
                             >
                                 Tải lại tuyến
                             </button>
@@ -401,6 +428,7 @@ export default function BookingSearchForm({
                     </div>
                 )}
 
+                {/* Nút tìm chuyến */}
                 <button
                     type="submit"
                     disabled={
@@ -409,16 +437,17 @@ export default function BookingSearchForm({
                         !pickupId ||
                         !dropoffId
                     }
-                    className="flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-red-600 px-5 py-4 text-base font-extrabold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <Search className="h-5 w-5" />
                     Tìm chuyến xe
                 </button>
             </form>
 
-            <p className="mt-4 text-center text-xs leading-5 text-gray-400">
+            <p className="mt-5 text-center text-xs leading-6 text-gray-400">
                 Cần hỗ trợ đặt vé? Liên hệ hotline Hải Định để được tư vấn.
             </p>
         </section>
     );
+
 }

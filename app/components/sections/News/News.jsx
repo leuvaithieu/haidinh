@@ -3,10 +3,10 @@ import Container from "@/app/components/layout/Containers";
 import NewsSlider from "./NewsSlider";
 
 async function getArticles() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+  const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, "");
 
   if (!apiUrl) {
-    console.error("Chưa cấu hình NEXT_PUBLIC_API_URL");
+    console.error("Chưa cấu hình INTERNAL_API_URL");
     return [];
   }
 

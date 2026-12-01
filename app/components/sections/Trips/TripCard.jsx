@@ -1,3 +1,4 @@
+
 import Image from "next/image";
 import Link from "next/link";
 
@@ -10,16 +11,43 @@ export default function TripCard({ route, imageUrl }) {
     route.shortDescription ||
     "Liên hệ Hải Định để biết thêm thông tin về tuyến xe.";
 
+  const detailHref = route.slug
+    ? `/tuyen-xe/${route.slug}`
+    : null;
+
   return (
     <article className="group flex h-full min-h-[360px] w-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:min-h-[400px] sm:rounded-3xl">
       {/* Route image */}
       <div className="relative h-[180px] shrink-0 overflow-hidden bg-gray-100 sm:h-[210px]">
-        {imageUrl ? (
+        {detailHref ? (
+          <Link
+            href={detailHref}
+            aria-label={`Xem chi tiết ${title}`}
+            className="block h-full w-full"
+          >
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={title}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            ) : (
+              <Image
+                src={heroImage}
+                alt={title}
+                fill
+                sizes="(max-width: 640px) 84vw, (max-width: 1024px) 45vw, 380px"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            )}
+          </Link>
+        ) : imageUrl ? (
           <img
             src={imageUrl}
             alt={title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         ) : (
           <Image
@@ -27,22 +55,30 @@ export default function TripCard({ route, imageUrl }) {
             alt={title}
             fill
             sizes="(max-width: 640px) 84vw, (max-width: 1024px) 45vw, 380px"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className="object-cover"
           />
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
-        <span className="absolute left-3 top-3 rounded-full border border-white/30 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-red-700 shadow-sm sm:left-4 sm:top-4 sm:text-xs">
+        <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/30 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-red-700 shadow-sm sm:left-4 sm:top-4 sm:text-xs">
           Tuyến xe Hải Định
         </span>
       </div>
 
       {/* Route information */}
       <div className="flex flex-1 flex-col p-4 sm:p-5 lg:p-6">
-        <h3 className="line-clamp-2 min-h-[3.25rem] text-lg font-extrabold leading-6 text-gray-900 transition-colors group-hover:text-red-700 sm:min-h-[3.5rem] sm:text-xl sm:leading-7">
-          {title}
-        </h3>
+        {detailHref ? (
+          <Link href={detailHref} className="block">
+            <h3 className="line-clamp-2 min-h-[3.25rem] text-lg font-extrabold leading-6 text-gray-900 transition-colors group-hover:text-red-700 sm:min-h-[3.5rem] sm:text-xl sm:leading-7">
+              {title}
+            </h3>
+          </Link>
+        ) : (
+          <h3 className="line-clamp-2 min-h-[3.25rem] text-lg font-extrabold leading-6 text-gray-900 sm:min-h-[3.5rem] sm:text-xl sm:leading-7">
+            {title}
+          </h3>
+        )}
 
         <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-gray-600">
           {description}

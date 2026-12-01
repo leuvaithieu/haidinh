@@ -430,3 +430,84 @@
 .driver-cancel-button:hover {
   background: #f3f4f6;
 }
+
+/* Định dạng nội dung bài viết được tạo từ Tiptap. */
+.article-content h1 {
+  margin: 2rem 0 1rem;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #111827;
+}
+
+.article-content h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #111827;
+}
+
+.article-content h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.article-content p {
+  margin: 0.9rem 0;
+}
+
+.article-content ul {
+  margin: 1rem 0;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+
+.article-content ol {
+  margin: 1rem 0;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+
+.article-content li {
+  margin: 0.4rem 0;
+  padding-left: 0.25rem;
+}
+
+.article-content img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border-radius: 1rem;
+}
+
+.article-content a {
+  color: #dc2626;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.article-content blockquote {
+  margin: 1.5rem 0;
+  border-left: 4px solid #dc2626;
+  padding: 0.75rem 1rem;
+  background: #f9fafb;
+  color: #4b5563;
+}
+
+.article-content hr {
+  margin: 2rem 0;
+  border-color: #e5e7eb;
+}
+
+@media (max-width: 640px) {
+  .article-content h1 {
+    font-size: 1.6rem;
+  }
+
+  .article-content h2 {
+    font-size: 1.3rem;
+  }
+}

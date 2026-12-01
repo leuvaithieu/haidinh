@@ -42,9 +42,16 @@ type ImageField = 'imageUrl' | 'bannerUrl';
 // CONSTANTS & HELPERS
 // ============================================================
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
-).replace(/\/$/, '');
+// Chuẩn hóa URL ảnh để ảnh được phục vụ qua Nginx.
+function imageSrc(value?: string | null): string {
+  if (!value) return '';
+
+  if (/^https?:\/\//i.test(value)) {
+    return value;
+  }
+
+  return value.startsWith('/') ? value : `/${value}`;
+}
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-100';
@@ -71,16 +78,6 @@ const emptyContent = (routeId: string): WebsiteContent => ({
   seoTitle: '',
   seoDescription: '',
 });
-
-function imageSrc(value?: string | null): string {
-  if (!value) return '';
-
-  if (/^https?:\/\//i.test(value)) {
-    return value;
-  }
-
-  return `${API_URL}/${value.replace(/^\/+/, '')}`;
-}
 
 function makeSlug(value: string): string {
   return value
@@ -224,11 +221,11 @@ export default function ProductsPage() {
         throw new Error('Máy chủ không trả về đường dẫn ảnh');
       }
 
-      const absoluteUrl = /^https?:\/\//i.test(data.url)
-        ? data.url
-        : `${API_URL}/${String(data.url).replace(/^\/+/, '')}`;
+      const imageUrl = /^https?:\/\//i.test(data.url)
+  ? data.url
+  : `/${String(data.url).replace(/^\/+/, '')}`;
 
-      updateField(field, absoluteUrl);
+updateField(field, imageUrl);
 
       setToast({
         message: 'Tải ảnh lên thành công. Nhấn Lưu để lưu nội dung.',

@@ -31,13 +31,6 @@ export default function LoginPage(){
         }
 
         const data = await response.json();
-        
-        
-
-        console.log({
-            username,
-            password,
-        });
 
         localStorage.setItem('access_token', data.access_token);
         router.replace('/admin/dashboard')

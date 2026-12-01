@@ -15,10 +15,10 @@ type PublicArticleResponse = {
 
 // Lấy toàn bộ slug bài viết đã xuất bản từ API công khai.
 async function getPublishedArticles(): Promise<PublicArticle[]> {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '');
+    const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, '');
 
     if (!apiUrl) {
-        console.error('Chưa cấu hình NEXT_PUBLIC_API_URL cho sitemap.');
+        console.error('Chưa cấu hình INTERNAL_API_URL cho sitemap.');
         return [];
     }
 

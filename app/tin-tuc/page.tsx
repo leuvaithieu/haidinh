@@ -36,7 +36,7 @@ type PageProps = {
 
 
 async function getArticles(page: number): Promise<ArticleResponse> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+  const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, "");
 
   const emptyResult: ArticleResponse = {
     items: [],
@@ -83,7 +83,7 @@ function getImageUrl(image: string | null): string {
 
   if (/^https?:\/\//i.test(image)) return image;
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+  const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, "");
 
   return apiUrl
     ? `${apiUrl}${image.startsWith("/") ? image : `/${image}`}`

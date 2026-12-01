@@ -19,10 +19,9 @@ type Article = {
 
 
 async function getArticle(slug: string): Promise<Article | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
+  const apiUrl = process.env.INTERNAL_API_URL;
   if (!apiUrl) {
-    throw new Error("Chưa cấu hình NEXT_PUBLIC_API_URL");
+    throw new Error("Chưa cấu hình INTERNAL_API_URL");
   }
 
   const response = await fetch(
@@ -90,7 +89,7 @@ function getImageUrl(image: string | null): string {
 
   if (/^https?:\/\//i.test(image)) return image;
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+  const apiUrl = process.env.INTERNAL_API_URL?.replace(/\/+$/, "");
 
   return apiUrl
     ? `${apiUrl}${image.startsWith("/") ? image : `/${image}`}`
